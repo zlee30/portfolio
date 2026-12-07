@@ -162,6 +162,60 @@ document.querySelector('.gallery-close').addEventListener('click', closeGallery)
 document.getElementById('gallery-prev').addEventListener('click', prevImage);
 document.getElementById('gallery-next').addEventListener('click', nextImage);
 
+// ── swipe on phones and tablets ──
+// left/right = next/previous, down = close
+(function () {
+  var gal = document.getElementById('gallery');
+  var img = document.getElementById('gallery-img');
+  var startX = 0, startY = 0, dx = 0, dy = 0, tracking = false, axis = null;
+
+  gal.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) { tracking = false; return; } // leave pinch-zoom alone
+    tracking = true; axis = null; dx = dy = 0;
+    startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+    img.classList.remove('snap');
+  }, { passive: true });
+
+  gal.addEventListener('touchmove', function (e) {
+    if (!tracking || e.touches.length !== 1) return;
+    dx = e.touches[0].clientX - startX;
+    dy = e.touches[0].clientY - startY;
+    if (!axis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (axis === 'x') img.style.transform = 'translateX(' + dx + 'px)';
+    if (axis === 'y' && dy > 0) {
+      img.style.transform = 'translateY(' + dy + 'px)';
+      img.style.opacity = String(Math.max(0.3, 1 - dy / 400));
+    }
+  }, { passive: true });
+
+  gal.addEventListener('touchend', function () {
+    if (!tracking) return;
+    tracking = false;
+    img.classList.add('snap');
+
+    if (axis === 'x' && Math.abs(dx) > 60 && currentGallery.length > 1) {
+      var dir = dx < 0 ? 1 : -1;
+      img.style.transform = 'translateX(' + (-dir * window.innerWidth) + 'px)';
+      img.style.opacity = '0';
+      setTimeout(function () {
+        img.classList.remove('snap');
+        if (dir === 1) nextImage(); else prevImage();
+        img.style.transform = 'translateX(' + (dir * window.innerWidth * 0.4) + 'px)';
+        requestAnimationFrame(function () {
+          img.classList.add('snap');
+          img.style.transform = '';
+          img.style.opacity = '';
+        });
+      }, 200);
+    } else if (axis === 'y' && dy > 110) {
+      closeGallery();
+      img.style.transform = ''; img.style.opacity = '';
+    } else {
+      img.style.transform = ''; img.style.opacity = '';
+    }
+  });
+})();
+
 document.addEventListener('keydown', function (e) {
   if (!document.getElementById('gallery').classList.contains('active')) return;
   if (e.key === 'Escape') closeGallery();
