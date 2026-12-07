@@ -488,12 +488,12 @@ a { color: var(--accent); }
 }
 
 .card:hover {
-  scale: 1.05;
-  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.14);
+  scale: 1.08;
+  box-shadow: 0 36px 80px rgba(0, 0, 0, 0.22);
   z-index: 2;
 }
 
-.card.big:hover { scale: 1.025; }
+.card.big:hover { scale: 1.04; }
 
 .card[hidden] { display: none; }
 
@@ -784,7 +784,7 @@ a { color: var(--accent); }
   .group + .group { margin-top: 72px; }
   .nav-links { gap: 16px; }
   .nav-right { gap: 16px; }
-  .card:hover { scale: 1.02; }
+  .card:hover, .card.big:hover { scale: 1.03; }
 }
 
 /* ══════════════════════════════
