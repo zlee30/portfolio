@@ -1,23 +1,83 @@
 // ══════════════════════════════
-// PORTFOLIO FUNCTIONS
+// THEME (light / dark)
 // ══════════════════════════════
 
-const galleries = {
-  'zaletimer': [
-    'images/zt1-timer.jpg',
-    'images/zt2-custom-theme.jpg',
-    'images/zt3-lcd-theme.jpg',
-    'images/zt4-display.jpg',
-    'images/zt5-sounds.jpg',
-  ],
-  'zjapan': [
-    'images/zj1-talk.jpg',
-    'images/zj2-snap.jpg',
-    'images/zj3-rates.jpg',
-    'images/zj4-weather.jpg',
-    'images/zj5-forecast.jpg',
-    'images/zj6-explore.jpg',
-    'images/zj7-backpack.jpg',
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('themeToggle');
+
+  function apply(theme) {
+    root.setAttribute('data-theme', theme);
+    var dark = theme === 'dark';
+    // the label says what clicking will switch to
+    btn.setAttribute('data-tip', dark ? 'Light mode' : 'Dark mode');
+    btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+
+  apply(root.getAttribute('data-theme') || 'light');
+
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    apply(next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  });
+
+  // follow the device setting until the visitor picks a theme themselves
+  var mq = window.matchMedia('(prefers-color-scheme: dark)');
+  var onChange = function (e) {
+    var saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (err) {}
+    if (!saved) apply(e.matches ? 'dark' : 'light');
+  };
+  if (mq.addEventListener) mq.addEventListener('change', onChange);
+})();
+
+
+// ══════════════════════════════
+// PROJECT FILTERS
+// ══════════════════════════════
+
+(function () {
+  var buttons = document.querySelectorAll('[data-filter]');
+  var cards = document.querySelectorAll('#work [data-cat]');
+  var groups = document.querySelectorAll('#work .group');
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = b.getAttribute('data-filter');
+
+      buttons.forEach(function (x) {
+        var on = x === b;
+        x.classList.toggle('tint', on);
+        x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+
+      cards.forEach(function (c) {
+        var cats = c.getAttribute('data-cat').split(' ');
+        c.hidden = !(f === 'all' || cats.indexOf(f) !== -1);
+        c.classList.add('visible'); // make sure filtered-in cards aren't stuck invisible
+      });
+
+      // hide a whole section when none of its projects match
+      groups.forEach(function (g) {
+        var any = g.querySelector('[data-cat]:not([hidden])');
+        g.hidden = !any;
+      });
+    });
+  });
+})();
+
+
+// ══════════════════════════════
+// SCREENSHOT GALLERY
+// ══════════════════════════════
+
+var galleries = {
+  'rspndr': [
+    'images/rsp-inbox.jpg',
+    'images/rsp-wa.jpg',
+    'images/rsp-wa2.jpg',
+    'images/rsp-bookings.jpg'
   ],
   'zale-assist': [
     'images/za1-login.jpg',
@@ -26,56 +86,157 @@ const galleries = {
     'images/za4-admin.jpg',
     'images/za5-api.jpg'
   ],
-  'email-bot': [
-    'images/sscmd.png',
-    'images/ssgmail.png'
-  ],
-  'zale': [
+  'zaleclip': [
     'ss1.png',
     'ss2.png',
     'ss3.png',
     'ss4.png',
     'ss5.png',
-    'ss6.png',
+    'ss6.png'
+  ],
+  'zaletimer': [
+    'images/zt1-timer.jpg',
+    'images/zt2-custom-theme.jpg',
+    'images/zt3-lcd-theme.jpg',
+    'images/zt4-display.jpg',
+    'images/zt5-sounds.jpg'
+  ],
+  'zjapan': [
+    'images/zj1-talk.jpg',
+    'images/zj2-snap.jpg',
+    'images/zj3-rates.jpg',
+    'images/zj4-weather.jpg',
+    'images/zj5-forecast.jpg',
+    'images/zj6-explore.jpg',
+    'images/zj7-backpack.jpg'
+  ],
+  'email-bot': [
+    'images/sscmd.png',
+    'images/ssgmail.png'
   ]
 };
 
-let currentGallery = [];
-let currentIndex = 0;
+var currentGallery = [];
+var currentIndex = 0;
+var lastFocus = null;
+
+function showImage() {
+  document.getElementById('gallery-img').src = currentGallery[currentIndex];
+  document.getElementById('gallery-img').alt = 'Screenshot ' + (currentIndex + 1) + ' of ' + currentGallery.length;
+  document.getElementById('gallery-counter').textContent = (currentIndex + 1) + ' / ' + currentGallery.length;
+}
 
 function openGallery(name) {
   currentGallery = galleries[name] || [];
-  currentIndex = 0;
   if (currentGallery.length === 0) return;
-  document.getElementById('gallery-img').src = currentGallery[0];
-  document.getElementById('gallery-counter').textContent = '1 / ' + currentGallery.length;
+  currentIndex = 0;
+  lastFocus = document.activeElement;
+  showImage();
   document.getElementById('gallery').classList.add('active');
+  document.querySelector('.gallery-close').focus();
 }
 
 function closeGallery() {
   document.getElementById('gallery').classList.remove('active');
+  if (lastFocus) lastFocus.focus();
 }
 
 function prevImage() {
   currentIndex = (currentIndex - 1 + currentGallery.length) % currentGallery.length;
-  document.getElementById('gallery-img').src = currentGallery[currentIndex];
-  document.getElementById('gallery-counter').textContent = (currentIndex + 1) + ' / ' + currentGallery.length;
+  showImage();
 }
 
 function nextImage() {
   currentIndex = (currentIndex + 1) % currentGallery.length;
-  document.getElementById('gallery-img').src = currentGallery[currentIndex];
-  document.getElementById('gallery-counter').textContent = (currentIndex + 1) + ' / ' + currentGallery.length;
+  showImage();
 }
+
+document.querySelectorAll('[data-gallery]').forEach(function (b) {
+  b.addEventListener('click', function () { openGallery(b.getAttribute('data-gallery')); });
+});
+
+document.getElementById('gallery').addEventListener('click', function (e) {
+  if (e.target.id === 'gallery') closeGallery(); // click on the dark background
+});
+document.querySelector('.gallery-close').addEventListener('click', closeGallery);
+document.getElementById('gallery-prev').addEventListener('click', prevImage);
+document.getElementById('gallery-next').addEventListener('click', nextImage);
+
+document.addEventListener('keydown', function (e) {
+  if (!document.getElementById('gallery').classList.contains('active')) return;
+  if (e.key === 'Escape') closeGallery();
+  if (e.key === 'ArrowLeft') prevImage();
+  if (e.key === 'ArrowRight') nextImage();
+});
+
+
+// ══════════════════════════════
+// COPY EMAIL
+// ══════════════════════════════
+
+(function () {
+  var btn = document.getElementById('copyEmail');
+  if (!btn) return;
+  var email = btn.getAttribute('data-email');
+
+  function done(text) {
+    btn.textContent = text;
+    setTimeout(function () { btn.textContent = 'Copy email'; }, 2000);
+  }
+
+  btn.addEventListener('click', function () {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(email).then(function () { done('Copied!'); }, function () { fallback(); });
+    } else {
+      fallback();
+    }
+  });
+
+  // older browsers / opening the file without a server
+  function fallback() {
+    var t = document.createElement('textarea');
+    t.value = email;
+    t.setAttribute('readonly', '');
+    t.style.position = 'fixed';
+    t.style.opacity = '0';
+    document.body.appendChild(t);
+    t.select();
+    try { document.execCommand('copy'); done('Copied!'); } catch (e) { done(email); }
+    document.body.removeChild(t);
+  }
+})();
+
+
+// ══════════════════════════════
+// SCROLL REVEAL + FOOTER YEAR
+// ══════════════════════════════
+
+(function () {
+  var items = document.querySelectorAll('.card, .group-head, .work-head, .skills-left, .skill-group, .contact-inner');
+  items.forEach(function (el) { el.classList.add('reveal'); });
+
+  if (!('IntersectionObserver' in window)) {
+    items.forEach(function (el) { el.classList.add('visible'); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    items.forEach(function (el) { io.observe(el); });
+  }
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+})();
 
 
 // ══════════════════════════════
 // ZALE AI ASSISTANT
 // ══════════════════════════════
 
-let chatOpen   = false;
-let chunkShown = false;
-let animating  = false;
+var chatOpen = false;
+var chunkShown = false;
+var animating = false;
 
 function showChunk() {
   document.getElementById('chunk-clip').innerHTML =
@@ -94,10 +255,10 @@ function doPunch() {
   animating = true;
   var wrap = document.getElementById('boxer-wrap');
   wrap.classList.add('punching');
-  setTimeout(function() {
+  setTimeout(function () {
     wrap.classList.remove('punching');
     showChunk();
-    setTimeout(function() { animating = false; }, 200);
+    setTimeout(function () { animating = false; }, 200);
   }, 180);
 }
 
@@ -107,7 +268,7 @@ function openChat() {
   document.getElementById('notif-dot').style.opacity = '0';
   document.getElementById('boxer-wrap').classList.add('hidden');
   if (document.getElementById('messages').children.length === 0) {
-    setTimeout(function() {
+    setTimeout(function () {
       addMsg("Hey there! I'm Zale, Zach's portfolio assistant. Ask me about his projects, skills, or how to get in touch!", 'bot');
     }, 300);
   }
@@ -122,15 +283,20 @@ function closeChat() {
 
 function bubbleClick() {
   if (chatOpen) { closeChat(); }
-  else { doPunch(); setTimeout(function() { openChat(); }, 260); }
+  else { doPunch(); setTimeout(function () { openChat(); }, 260); }
 }
+
+// "Try it" button on the Zale project card
+document.querySelectorAll('[data-open-zale]').forEach(function (b) {
+  b.addEventListener('click', function () { if (!chatOpen) bubbleClick(); });
+});
 
 function getGreeting(txt) {
   var t = txt.toLowerCase().trim();
-  if (/good\s*morning/.test(t))   return "Good morning! Hope your day is off to a great start. How can I help you?";
+  if (/good\s*morning/.test(t)) return "Good morning! Hope your day is off to a great start. How can I help you?";
   if (/good\s*afternoon/.test(t)) return "Good afternoon! Hope you are having a great day. How can I help you?";
-  if (/good\s*evening/.test(t))   return "Good evening! How can I help you tonight?";
-  if (/good\s*night/.test(t))     return "Good night! Feel free to come back anytime. Have a great rest!";
+  if (/good\s*evening/.test(t)) return "Good evening! How can I help you tonight?";
+  if (/good\s*night/.test(t)) return "Good night! Feel free to come back anytime. Have a great rest!";
   if (/^(hi|hey|hello|howdy|sup|hiya|heya|yo)[\s!?.]*$/.test(t))
     return "Hey! Welcome to Zach's portfolio. What can I help you with?";
   return null;
@@ -149,89 +315,95 @@ function getThanks(txt) {
 
 var PROJECTS = [
   {
+    kw: ["rspndr", "responder", "receptionist", "whatsapp", "front desk", "salon", "booking", "appointment"],
+    ans: "RSPNDR\n\nA WhatsApp AI receptionist for small businesses in Bahrain. Customers message the business on WhatsApp, and RSPNDR answers questions about prices, hours and location, checks real availability, and books, reschedules or cancels appointments. When someone asks for a person, it hands the chat to the owner with a written summary.\n\nOwners get a dashboard with an inbox, bookings, AI stats, a take-over-chat button, staff logins and an activity log. It also sends a Google review request the day after a visit.\n\nBuilt with: Python, FastAPI, SQLAlchemy, PostgreSQL, Claude API with tool use, Meta WhatsApp Cloud API, JWT + bcrypt, and 50 pytest tests."
+  },
+  {
     kw: ["zale assist", "zaleassist", "ticket", "support system", "help desk", "helpdesk", "fastapi", "full-stack", "full stack", "backend", "database"],
-    ans: "Zale Assist\n\nA full-stack support ticket system. Customers submit tickets with a priority and track them from Open to In Progress to Resolved. Agents reply in threaded conversations, a notification bell flags new activity, and admins get a live overview dashboard with ticket and user stats.\n\nThe backend is a FastAPI REST API with a SQLite database (via SQLAlchemy), JWT login with bcrypt hashing, role-based permissions for customers, agents and admins, IDOR protection, and rate limiting. The frontend is a vanilla JS single-page app.\n\nIt is a test project, so the server runs locally on Zach's laptop. Click the card to see screenshots.\n\nBuilt with: Python, FastAPI, SQLAlchemy, SQLite, JWT, JavaScript"
+    ans: "Zale Assist\n\nA full-stack support ticket system. Customers submit tickets with a priority and track them from Open to In Progress to Resolved. Agents reply in threaded conversations, a notification bell flags new activity, and admins get a live overview dashboard with ticket and user stats.\n\nThe backend is a FastAPI REST API with a SQLite database (via SQLAlchemy), JWT login with bcrypt hashing, role-based permissions for customers, agents and admins, IDOR protection, and rate limiting. The frontend is a vanilla JS single-page app.\n\nClick Screenshots on its card to see it in action.\n\nBuilt with: Python, FastAPI, SQLAlchemy, SQLite, JWT, JavaScript"
   },
   {
     kw: ["zaletimer", "zale timer", "ios timer", "iphone timer", "swiftui timer", "live activity"],
-    ans: "ZaleTimer\n\nA native iPhone and iPad boxing round timer Zach designed and built in SwiftUI. Glowing seven-segment displays show the round in red, rest in green and the round count in white, with a progress outline and glossy START and STOP buttons (hold STOP to reset). It works in portrait and landscape and shows a Live Activity on the lock screen.\n\nSettings include Dark, Light, LCD and Custom themes with colour presets, digit size and brightness, three button styles, swipe or tap-to-type value entry, a get-ready countdown, 10-second and 3-second warnings with selectable sounds, a finish bell, vibration, dimming during rest, and lowering music for the bell.\n\nBuilt with: Swift, SwiftUI, ActivityKit, Xcode"
+    ans: "ZaleTimer\n\nA native iPhone and iPad boxing round timer Zach designed and built in SwiftUI. Glowing seven-segment displays show the round in red, rest in green and the round count in white, with a progress outline and glossy START and STOP buttons (hold STOP to reset). It works in portrait and landscape and shows a Live Activity on the lock screen.\n\nSettings include Dark, Light, LCD and Custom themes with colour presets, digit size and brightness, three button styles, a get-ready countdown, warning sounds, a finish bell, vibration and dimming during rest.\n\nBuilt with: Swift, SwiftUI, ActivityKit, AVFoundation, Xcode"
   },
   {
     kw: ["zjapan", "japan", "travel", "translate", "translation", "trip"],
-    ans: "ZJapan\n\nA six-tab iPhone app Zach designed and built for his own 10-day trip to Japan, then used every day there.\n- Talk: English-Japanese voice and text translation, read aloud, with a full-screen mode to show locals\n- Snap: photo of a sign or menu to text\n- Rates: converts yen to other currencies\n- Time & Weather: world clocks plus hourly and 7-day forecasts\n- Explore: live map with his hand-drawn avatar, nearby food, konbini, supermarkets and cafes, directions, and Take me home\n- Backpack: emergency numbers, scanned documents saved on the phone, a phrasebook with audio, and a trip wallet\n\nIt is built to save mobile data: translation runs on the device, and rates and weather are cached offline.\n\nBuilt with: Swift, SwiftUI, MapKit, Vision, VisionKit, Apple Translation, Claude API"
+    ans: "ZJapan\n\nA six-tab iPhone app Zach designed and built for his own 10-day trip to Japan, then used every day there.\n- Talk: English-Japanese voice and text translation, read aloud\n- Snap: photo of a sign or menu to text\n- Rates: converts yen to other currencies\n- Time & Weather: world clocks plus hourly and 7-day forecasts\n- Explore: live map with nearby food, konbini, supermarkets and cafes, and Take me home\n- Backpack: emergency numbers, scanned documents, a phrasebook with audio, and a trip wallet\n\nTranslation runs on the device to save mobile data.\n\nBuilt with: Swift, SwiftUI, MapKit, Vision, VisionKit, Apple Translation, Claude API"
   },
   {
-    kw: ["rs11v", "glove", "product page", "sparring", "e-commerce", "ecommerce", "boxing glove", "website", "rs11" , "shop", "product"],
-    ans: "RS11V Product Page\n\n An interactive e-commerce concept for a sparring glove. Clickable hotspots zoom into each feature across different photo angles, with a thumbnail gallery, six live colorway previews, scroll-driven animation, and a mock checkout with phone and country validation.\n\nBuilt with: HTML, CSS, vanilla JavaScript\nDeployed on: Vercel"
+    kw: ["rs11v", "glove", "product page", "sparring", "e-commerce", "ecommerce", "boxing glove", "rs11", "shop", "product"],
+    ans: "RS11V Product Page\n\nAn interactive e-commerce concept for a sparring glove. Clickable hotspots zoom into each feature across different photo angles, with a thumbnail gallery, six live colourway previews, scroll-driven animation, and a mock checkout with phone and country validation.\n\nBuilt with: HTML, CSS, vanilla JavaScript\nDeployed on: Vercel"
   },
   {
-    kw: ["boxing timer", "boxing", "timer"],
-    ans: "Boxing Timer\n\nA dual-mode countdown and stopwatch tool built for boxing workouts. Features round timing, rest periods, and audio cues with no third-party libraries needed.\n\nBuilt with: HTML, CSS, vanilla JavaScript, Web Audio API\nDeployed on: Vercel"
+    kw: ["boxing timer", "timer"],
+    ans: "Boxing Timer\n\nA dual-mode countdown and stopwatch built for boxing workouts. Features round timing, rest periods, lap tracking and audio cues, with no third-party libraries.\n\nBuilt with: HTML, CSS, vanilla JavaScript, Web Audio API\nDeployed on: Vercel"
   },
   {
     kw: ["calculator", "calc"],
-    ans: "Calculator\n\nA fully functional calculator with smart bracket handling and full keyboard support. Features a terminal-inspired aesthetic with an orange-on-black colour palette.\n\nBuilt with: HTML, CSS, vanilla JavaScript\nHosted on: GitHub Pages"
+    ans: "Calculator\n\nA fully functional calculator with smart bracket handling and full keyboard support, in a terminal-inspired orange-on-black theme.\n\nBuilt with: HTML, CSS, vanilla JavaScript\nHosted on: GitHub Pages"
   },
   {
     kw: ["expenses tracker", "expense tracker", "expenses", "expense", "tracker", "spending"],
-    ans: "Expenses Tracker\n\nA personal finance tracker for logging expenses, setting budgets, and viewing spending breakdowns with charts. Supports custom categories, budget alerts, and a print-to-PDF function. Uses BHD currency with a dark theme.\n\nBuilt with: HTML, CSS, vanilla JavaScript, Chart.js\nStorage: localStorage\nDeployed on: Vercel"
+    ans: "Expenses Tracker\n\nA personal finance tracker for logging expenses, setting budgets, and viewing spending breakdowns with charts. Supports custom categories, budget alerts and print-to-PDF, in BHD with a dark theme.\n\nBuilt with: HTML, CSS, vanilla JavaScript, Chart.js\nStorage: localStorage\nDeployed on: Vercel"
   },
   {
-    kw: ["gmail", "email bot", "automation bot", "gmail bot", "automation", "email automation"],
-    ans: "Gmail Automation Bot\n\nA Python bot that answers Zach's Gmail inbox for him. It signs in through Google Cloud with OAuth 2.0, fetches unread messages with the Gmail API, and uses the Claude API to read each email and write a reply that fits it, then sends it automatically with no typing needed. Credentials and API keys are kept in a .env file and excluded from GitHub.\n\nBuilt with: Python, Gmail API, Google Cloud, OAuth 2.0, Claude API"
+    kw: ["gmail", "email bot", "automation bot", "gmail bot", "automation", "email automation", "email responder"],
+    ans: "AI Email Responder\n\nA Python bot that answers Zach's Gmail inbox for him. It signs in with OAuth 2.0, fetches unread messages with the Gmail API, and uses the Claude API to sort each email and write a reply that fits, then sends it automatically. Notifications and newsletters are skipped, and API keys are kept in a .env file outside of GitHub.\n\nBuilt with: Python, Gmail API, Google Cloud, OAuth 2.0, Claude API"
   },
   {
     kw: ["clipper", "zaleclip", "zale clip", "ai clipper", "clip", "shorts", "tiktok", "reels", "video editor"],
-    ans: "Zale AI Clipper\n\nA self-hosted web app that turns long videos into ready-to-post vertical clips. Paste a YouTube or TikTok link and the pipeline transcribes the footage with Whisper, uses Claude to find the most engaging moments, and renders 9:16 clips with word-by-word karaoke captions, GPU-accelerated via NVENC. Also includes a multi-source cut editor, a ranking video maker, AI voiceovers, and script-to-video generation.\n\nBuilt with: Python, FastAPI, FFmpeg, Whisper, Claude API\nHosted: self-hosted with password-protected remote access over Tailscale"
-  },
+    ans: "ZaleClip\n\nA self-hosted web app that turns long videos into ready-to-post vertical clips. Paste a YouTube or TikTok link and the pipeline transcribes the footage with Whisper, uses Claude to find the most engaging moments, and renders 9:16 clips with word-by-word captions, GPU-accelerated via NVENC. It also has a multi-source cut editor, a ranking video maker, AI voiceovers and script-to-video generation.\n\nBuilt with: Python, FastAPI, FFmpeg, Whisper, Claude API"
+  }
 ];
 
 var FAQS = [
   {
     kw: ["who are you", "tell me about yourself", "what are you", "introduce yourself", "what is zale", "who is zale"],
-    ans: "I'm Zale, Zach's portfolio assistant. Zach is a Computer Science graduate and developer based in Bahrain. He builds web apps, automation tools, and AI-powered projects. Ask me anything about his work!"
+    ans: "I'm Zale, Zach's portfolio assistant. Zach is a Computer Science graduate and developer based in Bahrain. He builds web apps, AI tools, iOS apps and automations. Ask me anything about his work!"
   },
   {
     kw: ["project", "built", "portfolio", "what have you made", "show me your work", "apps", "build", "all projects"],
-   ans: "Zach has built several projects including:\n- Zale Assist - full-stack support ticket system (FastAPI, JWT, SQL)\n- ZaleTimer - native iOS boxing timer in SwiftUI\n- ZJapan - native iOS travel companion for Japan\n- RS11V Product Page - interactive e-commerce concept with zoomable feature hotspots\n- Zale AI Clipper - turns long videos into vertical clips with AI (Whisper + Claude + FFmpeg)\n- Boxing Timer - countdown and stopwatch with Web Audio API\n- Calculator - keyboard support, terminal aesthetic\n- Expenses Tracker - Chart.js, BHD currency, dark theme\n- Gmail Automation Bot - Python and Claude API\n\nAsk me about any specific project for more details!"
+    ans: "Zach has built:\n- RSPNDR - WhatsApp AI receptionist for small businesses (FastAPI, PostgreSQL, Claude API)\n- Zale Assist - full-stack support ticket system (FastAPI, JWT, SQL)\n- ZaleClip - turns long videos into vertical clips with AI\n- ZaleTimer - native iOS boxing timer in SwiftUI\n- ZJapan - native iOS travel companion for Japan\n- AI Email Responder - Gmail automation with the Claude API\n- RS11V - interactive e-commerce concept\n- Boxing Timer, Expenses Tracker and Calculator web apps\n\nAsk me about any of them for more details!"
   },
-  
   {
     kw: ["contact", "email", "reach", "message", "get in touch", "how do i find", "where can i find"],
-    ans: "You can reach Zach directly via email at zlee337.zl@gmail.com\n\nHe is also available through his portfolio site and LinkedIn. He is actively looking for developer roles and open to freelance work and collaborations."
+    ans: "You can reach Zach by email at zlee337.zl@gmail.com, or through GitHub (zlee30) and LinkedIn (wzlee337). He is actively looking for developer roles."
+  },
+  {
+    kw: ["certif", "certificate", "course", "mendix", "coursera", "aws", "cloud"],
+    ans: "Zach's certifications:\n- Mendix Rapid Developer (Mendix Academy)\n- Google AI Essentials (Coursera)\n- Claude Certification (Anthropic), in progress\n- AWS Certified Cloud Practitioner, in progress"
   },
   {
     kw: ["skill", "technology", "tech stack", "language", "what do you know", "what can you do", "framework"],
-    ans: "Zach works with:\n- Frontend: HTML, CSS, JavaScript, React\n- Backend: Python, FastAPI, Flask, SQLAlchemy, SQL\n- iOS: Swift, SwiftUI\n- Tools: Claude API, Git, Vercel, GitHub Pages\n- Design: Affinity Designer\n\nHe is strong in web automation and AI integration."
+    ans: "Zach works with:\n- Languages: Python, JavaScript, Swift, SQL, HTML/CSS\n- Backend: FastAPI, SQLAlchemy, PostgreSQL, SQLite\n- AI & automation: Claude API (tool use), Whisper, WhatsApp Cloud API, Gmail API\n- Frontend & iOS: React, SwiftUI, Chart.js, Mendix\n- Tools: Git, pytest, Playwright, Render, Vercel, Xcode"
   },
   {
     kw: ["hire", "available", "job", "open to work", "position", "looking for work", "opportunity", "freelance"],
-    ans: "Yes! Zach is actively job hunting for developer roles. He is open to full-time positions, internships, and freelance projects. Feel free to reach out at zlee337.zl@gmail.com"
+    ans: "Yes! Zach is actively looking for developer roles and is open to relocating to Europe, the US or Canada. Reach out at zlee337.zl@gmail.com"
   },
   {
     kw: ["boxing", "basketball", "video game", "gaming", "art", "design", "hobby", "hobbies", "interest", "outside of coding", "free time", "personal"],
-    ans: "Outside of coding, Zach is into:\n- Boxing\n- Basketball\n- Video games\n- Art and design\n\nHe is a well-rounded person with a lot going on beyond the keyboard."
+    ans: "Outside of coding, Zach is into:\n- Boxing\n- Basketball\n- Video games\n- Art and design (he drew me!)"
   },
   {
     kw: ["cv", "resume", "experience", "background", "education", "degree", "qualification"],
-    ans: "Zach holds a Computer Science degree and has hands-on experience building real-world apps."
+    ans: "Zach holds a Computer Science degree and has hands-on experience building real-world apps. You can download his CV from the button at the top of the page."
   },
   {
     kw: ["github", "vercel", "deployed", "live site", "link", "url", "where are your projects"],
-    ans: "Zach's projects are hosted at github.com/zlee30/portfolio and deployed via Vercel and GitHub Pages. You can browse his code and live demos from there."
+    ans: "Zach's code is on GitHub at github.com/zlee30, and his web projects are deployed on Vercel and GitHub Pages. The Live buttons on each card open them."
   }
-  
 ];
 
 function getReply(txt) {
   var g = getGreeting(txt); if (g) return g;
-  var t = getThanks(txt);   if (t) return t;
+  var t = getThanks(txt); if (t) return t;
   var lo = txt.toLowerCase();
   for (var i = 0; i < PROJECTS.length; i++) {
-    if (PROJECTS[i].kw.some(function(k) { return lo.includes(k); })) return PROJECTS[i].ans;
+    if (PROJECTS[i].kw.some(function (k) { return lo.includes(k); })) return PROJECTS[i].ans;
   }
   for (var j = 0; j < FAQS.length; j++) {
-    if (FAQS[j].kw.some(function(k) { return lo.includes(k); })) return FAQS[j].ans;
+    if (FAQS[j].kw.some(function (k) { return lo.includes(k); })) return FAQS[j].ans;
   }
   return "I'm not sure, Zach hasn't taught me that yet.";
 }
@@ -268,12 +440,12 @@ function sendMsg() {
   document.getElementById('suggestions').style.display = 'none';
   addMsg(txt, 'user');
   addTyping();
-  setTimeout(function() { removeTyping(); addMsg(getReply(txt), 'bot'); }, 700);
+  setTimeout(function () { removeTyping(); addMsg(getReply(txt), 'bot'); }, 700);
 }
 
 function sendChip(txt) {
   document.getElementById('suggestions').style.display = 'none';
   addMsg(txt, 'user');
   addTyping();
-  setTimeout(function() { removeTyping(); addMsg(getReply(txt), 'bot'); }, 700);
+  setTimeout(function () { removeTyping(); addMsg(getReply(txt), 'bot'); }, 700);
 }
