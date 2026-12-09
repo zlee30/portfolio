@@ -1,35 +1,72 @@
 // ══════════════════════════════
-// THEME (light / dark)
+// THEME (dark by default, light on request)
 // ══════════════════════════════
 
 (function () {
   var root = document.documentElement;
   var btn = document.getElementById('themeToggle');
-
-  function apply(theme) {
-    root.setAttribute('data-theme', theme);
-    var dark = theme === 'dark';
-    // the label says what clicking will switch to
-    btn.setAttribute('data-tip', dark ? 'Light mode' : 'Dark mode');
+  function label() {
+    var dark = root.getAttribute('data-theme') !== 'light';
     btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
   }
-
-  apply(root.getAttribute('data-theme') || 'light');
-
+  label();
   btn.addEventListener('click', function () {
-    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    apply(next);
+    var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
     try { localStorage.setItem('theme', next); } catch (e) {}
+    label();
   });
+})();
 
-  // follow the device setting until the visitor picks a theme themselves
-  var mq = window.matchMedia('(prefers-color-scheme: dark)');
-  var onChange = function (e) {
-    var saved = null;
-    try { saved = localStorage.getItem('theme'); } catch (err) {}
-    if (!saved) apply(e.matches ? 'dark' : 'light');
-  };
-  if (mq.addEventListener) mq.addEventListener('change', onChange);
+
+// ══════════════════════════════
+// SHINY NAME: light follows the mouse (sweeps by itself on touch screens)
+// ══════════════════════════════
+
+(function () {
+  var box = document.getElementById('silver');
+  if (!box) return;
+  var lines = box.querySelectorAll('.l1, .l2');
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  if (mouse) {
+    var frame = null, x = 0, y = 0;
+    window.addEventListener('mousemove', function (e) {
+      x = e.clientX; y = e.clientY;
+      if (frame) return;
+      frame = requestAnimationFrame(function () {
+        frame = null;
+        lines.forEach(function (el) {            // position the light on each line
+          var r = el.getBoundingClientRect();
+          el.style.setProperty('--mx', (x - r.left) + 'px');
+          el.style.setProperty('--my', (y - r.top) + 'px');
+        });
+      });
+    }, { passive: true });
+    return;
+  }
+
+  if (still) return;
+  // phones and tablets: a slow shine sweeps across, only while the name is on screen
+  var visible = true, running = false, t0 = performance.now();
+  function sweep(now) {
+    if (!visible || document.hidden) { running = false; return; }
+    var p = ((now - t0) / 4000) % 1;             // one pass every 4 seconds
+    var mid = -20 + p * 140;
+    lines.forEach(function (el) {
+      el.style.setProperty('--sweep-a', (mid - 12) + '%');
+      el.style.setProperty('--sweep-b', mid + '%');
+      el.style.setProperty('--sweep-c', (mid + 12) + '%');
+    });
+    requestAnimationFrame(sweep);
+  }
+  function start() { if (!running && visible && !document.hidden) { running = true; requestAnimationFrame(sweep); } }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (e) { visible = e[0].isIntersecting; start(); }).observe(box);
+  }
+  document.addEventListener('visibilitychange', start);
+  start();
 })();
 
 
@@ -39,29 +76,15 @@
 
 (function () {
   var buttons = document.querySelectorAll('[data-filter]');
-  var cards = document.querySelectorAll('#work [data-cat]');
-  var groups = document.querySelectorAll('#work .group');
-
+  var tiles = document.querySelectorAll('.grid .tile');
   buttons.forEach(function (b) {
     b.addEventListener('click', function () {
       var f = b.getAttribute('data-filter');
-
-      buttons.forEach(function (x) {
-        var on = x === b;
-        x.classList.toggle('tint', on);
-        x.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-
-      cards.forEach(function (c) {
-        var cats = c.getAttribute('data-cat').split(' ');
-        c.hidden = !(f === 'all' || cats.indexOf(f) !== -1);
-        c.classList.add('visible'); // make sure filtered-in cards aren't stuck invisible
-      });
-
-      // hide a whole section when none of its projects match
-      groups.forEach(function (g) {
-        var any = g.querySelector('[data-cat]:not([hidden])');
-        g.hidden = !any;
+      buttons.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      tiles.forEach(function (t) {
+        var cats = t.getAttribute('data-cat').split(' ');
+        t.hidden = !(f === 'all' || cats.indexOf(f) !== -1);
+        t.classList.add('visible');
       });
     });
   });
@@ -111,8 +134,7 @@ var galleries = {
     'images/zj7-backpack.jpg'
   ],
   'email-bot': [
-    'images/sscmd.png',
-    'images/ssgmail.png'
+    'images/sscmd.png'
   ]
 };
 
@@ -152,7 +174,10 @@ function nextImage() {
 }
 
 document.querySelectorAll('[data-gallery]').forEach(function (b) {
-  b.addEventListener('click', function () { openGallery(b.getAttribute('data-gallery')); });
+  b.addEventListener('click', function (e) {
+    e.preventDefault();
+    openGallery(b.getAttribute('data-gallery'));
+  });
 });
 
 document.getElementById('gallery').addEventListener('click', function (e) {
@@ -262,13 +287,12 @@ document.addEventListener('keydown', function (e) {
 
 
 // ══════════════════════════════
-// SCROLL REVEAL + FOOTER YEAR
+// REVEAL ON SCROLL · CLOCK · YEAR
 // ══════════════════════════════
 
 (function () {
-  var items = document.querySelectorAll('.card, .group-head, .work-head, .skills-left, .skill-group, .contact-inner');
+  var items = document.querySelectorAll('.tile, .split, .footer-cols');
   items.forEach(function (el) { el.classList.add('reveal'); });
-
   if (!('IntersectionObserver' in window)) {
     items.forEach(function (el) { el.classList.add('visible'); });
   } else {
@@ -276,73 +300,80 @@ document.addEventListener('keydown', function (e) {
       entries.forEach(function (e) {
         if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
       });
-    }, { threshold: 0.12 });
+    }, { threshold: 0.1 });
     items.forEach(function (el) { io.observe(el); });
   }
+
+  var clock = document.getElementById('clock');
+  function tick() {
+    try {
+      clock.textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Bahrain' }) + ' AST';
+    } catch (e) {
+      clock.textContent = new Date().toLocaleTimeString();
+    }
+  }
+  tick();
+  setInterval(tick, 1000);
 
   document.getElementById('year').textContent = new Date().getFullYear();
 })();
 
 
 // ══════════════════════════════
-// ZALE AI ASSISTANT
+// ZALE: punch → text cracks → chat opens
 // ══════════════════════════════
 
 var chatOpen = false;
-var chunkShown = false;
-var animating = false;
-
-function showChunk() {
-  document.getElementById('chunk-clip').innerHTML =
-    '<path fill-rule="evenodd" d="M0,0 H72 V72 H0 Z M4,36 m-14,0 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0"/>';
-  chunkShown = true;
-}
-
-function hideChunk() {
-  document.getElementById('chunk-clip').innerHTML =
-    '<rect x="0" y="0" width="72" height="72"/>';
-  chunkShown = false;
-}
-
-function doPunch() {
-  if (animating) return;
-  animating = true;
-  var wrap = document.getElementById('boxer-wrap');
-  wrap.classList.add('punching');
-  setTimeout(function () {
-    wrap.classList.remove('punching');
-    showChunk();
-    setTimeout(function () { animating = false; }, 200);
-  }, 180);
-}
+var punching = false;
+var zaleFig = document.getElementById('zaleFig');
+var zaleBtn = document.getElementById('zaleBtn');
 
 function openChat() {
   chatOpen = true;
   document.getElementById('chat-window').classList.add('open');
-  document.getElementById('notif-dot').style.opacity = '0';
-  document.getElementById('boxer-wrap').classList.add('hidden');
   if (document.getElementById('messages').children.length === 0) {
     setTimeout(function () {
       addMsg("Hey there! I'm Zale, Zach's portfolio assistant. Ask me about his projects, skills, or how to get in touch!", 'bot');
     }, 300);
   }
+  setTimeout(function () { document.getElementById('user-input').focus(); }, 350);
 }
 
 function closeChat() {
   chatOpen = false;
   document.getElementById('chat-window').classList.remove('open');
-  document.getElementById('boxer-wrap').classList.remove('hidden');
-  hideChunk();
+  zaleBtn.classList.remove('cracked');
 }
 
-function bubbleClick() {
-  if (chatOpen) { closeChat(); }
-  else { doPunch(); setTimeout(function () { openChat(); }, 260); }
+function punchAndOpen() {
+  if (chatOpen) { document.getElementById('user-input').focus(); return; }
+  if (punching) return;
+  punching = true;
+  zaleFig.classList.add('punching');
+  setTimeout(function () { zaleBtn.classList.add('cracked'); }, 160);
+  setTimeout(function () { zaleFig.classList.remove('punching'); punching = false; }, 420);
+  setTimeout(openChat, 650);
 }
 
-// "Try it" button on the Zale project card
-document.querySelectorAll('[data-open-zale]').forEach(function (b) {
-  b.addEventListener('click', function () { if (!chatOpen) bubbleClick(); });
+zaleBtn.addEventListener('click', punchAndOpen);
+document.getElementById('chatClose').addEventListener('click', closeChat);
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && chatOpen && !document.getElementById('gallery').classList.contains('active')) closeChat();
+});
+
+// the Zale project tile scrolls up to him and opens the chat
+document.querySelectorAll('[data-open-zale]').forEach(function (t) {
+  t.addEventListener('click', function (e) {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(punchAndOpen, 500);
+  });
+});
+
+document.getElementById('sendBtn').addEventListener('click', function () { sendMsg(); });
+document.getElementById('user-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendMsg(); });
+document.querySelectorAll('#suggestions .chip').forEach(function (c) {
+  c.addEventListener('click', function () { sendChip(c.textContent); });
 });
 
 function getGreeting(txt) {
@@ -417,7 +448,7 @@ var FAQS = [
   },
   {
     kw: ["project", "built", "portfolio", "what have you made", "show me your work", "apps", "build", "all projects"],
-    ans: "Zach has built:\n- RSPNDR - WhatsApp AI receptionist for small businesses (FastAPI, PostgreSQL, Claude API)\n- Zale Assist - full-stack support ticket system (FastAPI, JWT, SQL)\n- ZaleClip - turns long videos into vertical clips with AI\n- ZaleTimer - native iOS boxing timer in SwiftUI\n- ZJapan - native iOS travel companion for Japan\n- AI Email Responder - Gmail automation with the Claude API\n- RS11V - interactive e-commerce concept\n- Boxing Timer, Expenses Tracker and Calculator web apps\n\nAsk me about any of them for more details!"
+    ans: "Zach has built:\n- RSPNDR - WhatsApp AI receptionist for small businesses (FastAPI, PostgreSQL, Claude API)\n- Zale Assist - full-stack support ticket system (FastAPI, JWT, SQL)\n- ZaleClip - turns long videos into vertical clips with AI\n- ZaleTimer - native iOS boxing timer in SwiftUI\n- ZJapan - native iOS travel companion for Japan\n- AI Email Responder - Gmail automation with the Claude API\n- RS11V - interactive e-commerce concept\n- Boxing Timer, Expenses Tracker and Calculator web apps\n- This portfolio, built from scratch\n\nAsk me about any of them for more details!"
   },
   {
     kw: ["contact", "email", "reach", "message", "get in touch", "how do i find", "where can i find"],
