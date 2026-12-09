@@ -534,3 +534,18 @@ function sendChip(txt) {
   addTyping();
   setTimeout(function () { removeTyping(); addMsg(getReply(txt), 'bot'); }, 700);
 }
+
+// nav links scroll smoothly without adding #work / #stack / #contact to the address,
+// so opening or refreshing the page later always starts at the top
+document.querySelectorAll('a[href^="#"]:not([data-gallery]):not([data-open-zale])').forEach(function (a) {
+  a.addEventListener('click', function (e) {
+    var id = a.getAttribute('href').slice(1);
+    var target = id === 'top' || id === '' ? document.body : document.getElementById(id);
+    if (!target) return;
+    e.preventDefault();
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (target === document.body) window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    else target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  });
+});
+window.addEventListener('pageshow', function (e) { if (!e.persisted) window.scrollTo(0, 0); });

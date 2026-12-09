@@ -20,12 +20,15 @@
       try { saved = localStorage.getItem('theme'); } catch (e) {}
       document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
     })();
+    // always open at the top: no jumping back down on refresh, and no #section left in the address
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 
@@ -52,10 +55,10 @@
         <img class="punch" src="images/zale-punch.png" alt="">
       </div>
       <button class="zbtn" id="zaleBtn" type="button" aria-label="Open chat with Zale, my portfolio assistant">
-        <span class="layer whole"><span class="zt">Click to<br>open<br>chat</span></span>
-        <span class="layer half a" aria-hidden="true"><span class="zt">Click to<br>open<br>chat</span></span>
-        <span class="layer half b" aria-hidden="true"><span class="zt">Click to<br>open<br>chat</span></span>
-        <span class="layer half c" aria-hidden="true"><span class="zt">Click to<br>open<br>chat</span></span>
+        <span class="layer whole"><span class="zt">Click to <br>open <br>chat</span></span>
+        <span class="layer half a" aria-hidden="true"><span class="zt">Click to <br>open <br>chat</span></span>
+        <span class="layer half b" aria-hidden="true"><span class="zt">Click to <br>open <br>chat</span></span>
+        <span class="layer half c" aria-hidden="true"><span class="zt">Click to <br>open <br>chat</span></span>
       </button>
     </div>
 
@@ -285,6 +288,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=17"></script>
+  <script src="script.js?v=20"></script>
 </body>
 </html>
